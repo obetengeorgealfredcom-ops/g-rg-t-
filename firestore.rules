@@ -1,0 +1,553 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['English', 'Pidgin', 'Yoruba', 'French', 'Portuguese', 'Arabic', 'Spanish', 'Hindi'];
+    }
+
+    function isValidUserPublic(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'initials', 'street', 'gpsVerified', 'shareLocation',
+        'trustScore', 'peopleHelped', 'liveUpdates', 'moneyEarned', 'online', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'displayName', 'initials', 'avatarUrl', 'bio', 'skill',
+        'street', 'city', 'country', 'lat', 'lng', 'gpsVerified', 'shareLocation',
+        'trustScore', 'peopleHelped', 'liveUpdates', 'moneyEarned', 'online', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+      data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4 &&
+      (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 2000)) &&
+      (!('bio' in data) || (data.bio is string && data.bio.size() <= 280)) &&
+      (!('skill' in data) || (data.skill is string && data.skill.size() <= 120)) &&
+      data.street is string && data.street.size() >= 1 && data.street.size() <= 160 &&
+      (!('city' in data) || (data.city is string && data.city.size() <= 100)) &&
+      (!('country' in data) || (data.country is string && data.country.size() <= 100)) &&
+      (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
+      (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
+      data.gpsVerified is bool &&
+      data.shareLocation is bool &&
+      data.trustScore is number && data.trustScore >= 0 && data.trustScore <= 1000 &&
+      data.peopleHelped is number && data.peopleHelped >= 0 && data.peopleHelped <= 100000 &&
+      data.liveUpdates is number && data.liveUpdates >= 0 && data.liveUpdates <= 100000 &&
+      data.moneyEarned is number && data.moneyEarned >= 0 && data.moneyEarned <= 1000000000 &&
+      data.online is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'language', 'dataSaver', 'darkMode', 'notificationsEnabled', 'updatedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'phoneNumber', 'language', 'dataSaver', 'darkMode', 'notificationsEnabled', 'updatedAt']) &&
+      isValidId(data.uid) &&
+      (!('email' in data) || (data.email is string && data.email.size() <= 180)) &&
+      (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 40)) &&
+      isValidLanguage(data.language) &&
+      data.dataSaver is bool &&
+      data.darkMode is bool &&
+      data.notificationsEnabled is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSavedVaultEntry(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'postId', 'author', 'authorTrust', 'street', 'type', 'content', 'createdAt']) &&
+      data.keys().hasOnly(['id', 'ownerUid', 'postId', 'author', 'authorTrust', 'street', 'type', 'content', 'createdAt']) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerUid) &&
+      isValidId(data.postId) &&
+      data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+      data.authorTrust is number && data.authorTrust >= 0 && data.authorTrust <= 1000 &&
+      data.street is string && data.street.size() >= 1 && data.street.size() <= 160 &&
+      data.type in ['voice', 'photo', 'video', 'text'] &&
+      data.content is string && data.content.size() <= 1500 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidStreetStatus(data) {
+      return data.keys().hasAll(['id', 'streetKey', 'streetName', 'category', 'statusText', 'isPositive', 'reporterUid', 'reporterName', 'gpsVerified', 'updatedAt']) &&
+      data.keys().hasOnly(['id', 'streetKey', 'streetName', 'category', 'statusText', 'isPositive', 'reporterUid', 'reporterName', 'gpsVerified', 'updatedAt']) &&
+      isValidId(data.id) &&
+      isValidId(data.streetKey) &&
+      data.streetName is string && data.streetName.size() >= 1 && data.streetName.size() <= 160 &&
+      data.category in ['light', 'fuel', 'market', 'traffic'] &&
+      data.statusText is string && data.statusText.size() >= 1 && data.statusText.size() <= 240 &&
+      data.isPositive is bool &&
+      isValidId(data.reporterUid) &&
+      data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 80 &&
+      data.gpsVerified is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+        'id', 'authorUid', 'author', 'authorInitials', 'trustScore', 'street', 'scope',
+        'type', 'originalLanguage', 'content', 'gpsVerified', 'likesCount', 'reportsCount', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'authorUid', 'author', 'authorInitials', 'avatarUrl', 'trustScore', 'street', 'scope',
+        'type', 'originalLanguage', 'content', 'gpsVerified', 'lat', 'lng',
+        'photoFilter', 'voiceDuration', 'videoDuration', 'likesCount', 'reportsCount', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.authorUid) &&
+      data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+      data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4 &&
+      (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 2000)) &&
+      data.trustScore is number && data.trustScore >= 0 && data.trustScore <= 1000 &&
+      data.street is string && data.street.size() >= 1 && data.street.size() <= 160 &&
+      data.scope in ['street', 'world'] &&
+      data.type in ['voice', 'photo', 'video', 'text'] &&
+      data.originalLanguage is string && data.originalLanguage.size() >= 1 && data.originalLanguage.size() <= 40 &&
+      data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+      data.gpsVerified is bool &&
+      (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
+      (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
+      (!('photoFilter' in data) || (data.photoFilter is string && data.photoFilter.size() <= 120)) &&
+      (!('voiceDuration' in data) || (data.voiceDuration is string && data.voiceDuration.size() <= 16)) &&
+      (!('videoDuration' in data) || (data.videoDuration is string && data.videoDuration.size() <= 16)) &&
+      data.likesCount is number && data.likesCount >= 0 && data.likesCount <= 10000000 &&
+      data.reportsCount is number && data.reportsCount >= 0 && data.reportsCount <= 1000000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['id', 'postId', 'authorUid', 'author', 'trustScore', 'text', 'createdAt']) &&
+      data.keys().hasOnly(['id', 'postId', 'authorUid', 'author', 'trustScore', 'text', 'voiceDuration', 'createdAt']) &&
+      isValidId(data.id) &&
+      isValidId(data.postId) &&
+      isValidId(data.authorUid) &&
+      data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+      data.trustScore is number && data.trustScore >= 0 && data.trustScore <= 1000 &&
+      data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+      (!('voiceDuration' in data) || (data.voiceDuration is string && data.voiceDuration.size() <= 16)) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidLike(data) {
+      return data.keys().hasAll(['uid', 'postId', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'postId', 'createdAt']) &&
+      isValidId(data.uid) &&
+      isValidId(data.postId) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['uid', 'postId', 'reason', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'postId', 'reason', 'createdAt']) &&
+      isValidId(data.uid) &&
+      isValidId(data.postId) &&
+      data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 240 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidHelpRequest(data) {
+      return data.keys().hasAll([
+        'id', 'posterUid', 'poster', 'posterInitials', 'trustScore',
+        'location', 'description', 'amountNaira', 'status', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'posterUid', 'poster', 'posterInitials', 'avatarUrl', 'trustScore',
+        'location', 'lat', 'lng', 'description', 'amountNaira', 'status', 'helperUid', 'helperName', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.posterUid) &&
+      data.poster is string && data.poster.size() >= 1 && data.poster.size() <= 80 &&
+      data.posterInitials is string && data.posterInitials.size() >= 1 && data.posterInitials.size() <= 4 &&
+      (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 2000)) &&
+      data.trustScore is number && data.trustScore >= 0 && data.trustScore <= 1000 &&
+      data.location is string && data.location.size() >= 1 && data.location.size() <= 160 &&
+      (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
+      (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+      data.amountNaira is number && data.amountNaira >= 0 && data.amountNaira <= 100000000 &&
+      data.status in ['open', 'accepted', 'completed'] &&
+      (!('helperUid' in data) || isValidId(data.helperUid)) &&
+      (!('helperName' in data) || (data.helperName is string && data.helperName.size() <= 80)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidChatThread(data) {
+      return data.keys().hasAll(['id', 'participants', 'lastMessage', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly([
+        'id', 'participants', 'participantNames', 'lastMessage',
+        'helpRequestId', 'helpTitle', 'helpAmountNaira', 'helpPaid', 'helpDone', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.participants is list &&
+      data.participants.size() == 2 &&
+      isValidId(data.participants[0]) &&
+      isValidId(data.participants[1]) &&
+      data.participants[0] != data.participants[1] &&
+      (!('participantNames' in data) || (data.participantNames is map && data.participantNames.size() <= 2)) &&
+      data.lastMessage is string && data.lastMessage.size() <= 500 &&
+      (!('helpRequestId' in data) || isValidId(data.helpRequestId)) &&
+      (!('helpTitle' in data) || (data.helpTitle is string && data.helpTitle.size() <= 120)) &&
+      (!('helpAmountNaira' in data) || (data.helpAmountNaira is number && data.helpAmountNaira >= 0 && data.helpAmountNaira <= 100000000)) &&
+      (!('helpPaid' in data) || data.helpPaid is bool) &&
+      (!('helpDone' in data) || data.helpDone is bool) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['id', 'chatId', 'senderUid', 'senderName', 'kind', 'createdAt']) &&
+      data.keys().hasOnly([
+        'id', 'chatId', 'senderUid', 'senderName', 'kind',
+        'text', 'locationLabel', 'lat', 'lng', 'voiceDuration', 'documentName', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.chatId) &&
+      isValidId(data.senderUid) &&
+      data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+      data.kind in ['text', 'location', 'system', 'voice', 'doc'] &&
+      (!('text' in data) || (data.text is string && data.text.size() <= 1500)) &&
+      (!('locationLabel' in data) || (data.locationLabel is string && data.locationLabel.size() <= 240)) &&
+      (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
+      (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
+      (!('voiceDuration' in data) || (data.voiceDuration is string && data.voiceDuration.size() <= 16)) &&
+      (!('documentName' in data) || (data.documentName is string && data.documentName.size() <= 160)) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidTrustEvent(data) {
+      return data.keys().hasAll(['id', 'targetUid', 'actorUid', 'delta', 'reason', 'createdAt']) &&
+      data.keys().hasOnly(['id', 'targetUid', 'actorUid', 'delta', 'reason', 'street', 'createdAt']) &&
+      isValidId(data.id) &&
+      isValidId(data.targetUid) &&
+      isValidId(data.actorUid) &&
+      data.delta is number && (data.delta == 5 || data.delta == 10 || data.delta == -20) &&
+      data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 240 &&
+      (!('street' in data) || (data.street is string && data.street.size() <= 160)) &&
+      data.createdAt is timestamp;
+    }
+
+    // Boot Connection Probe
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Public User Profiles (No PII)
+    match /usersPublic/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.shareLocation == true;
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserPublic(incoming()) &&
+        incoming().uid == userId &&
+        incoming().trustScore == 100 &&
+        incoming().peopleHelped == 0 &&
+        incoming().liveUpdates == 0 &&
+        incoming().moneyEarned == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserPublic(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Owner updates profile or live GPS location (cannot alter Trust Score)
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'initials', 'avatarUrl', 'bio', 'skill',
+              'street', 'city', 'country', 'lat', 'lng', 'gpsVerified', 'shareLocation', 'online', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Owner records +5 Live Update or +10 Help Completion reward
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'trustScore', 'liveUpdates', 'peopleHelped', 'moneyEarned', 'updatedAt'
+            ]) &&
+            incoming().trustScore >= existing().trustScore &&
+            incoming().trustScore <= existing().trustScore + 10 &&
+            incoming().liveUpdates >= existing().liveUpdates &&
+            incoming().liveUpdates <= existing().liveUpdates + 1 &&
+            incoming().peopleHelped >= existing().peopleHelped &&
+            incoming().peopleHelped <= existing().peopleHelped + 1 &&
+            incoming().moneyEarned >= existing().moneyEarned &&
+            incoming().moneyEarned <= existing().moneyEarned + 1000000
+          ) ||
+          // Action 3: Verified peer applies -20 false-report Trust penalty
+          (
+            request.auth.uid != userId &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['trustScore', 'updatedAt']) &&
+            (
+              (existing().trustScore >= 20 && incoming().trustScore == existing().trustScore - 20) ||
+              (existing().trustScore < 20 && incoming().trustScore == 0)
+            )
+          )
+        );
+    }
+
+    // Strictly Owner-Only Private PII, Settings & Saved Place Vault
+    match /usersPrivate/{userId} {
+      allow get: if isVerified() && isValidId(userId) && isOwner(userId);
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserPrivate(incoming()) &&
+        incoming().uid == userId &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserPrivate(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time;
+
+      match /savedVault/{saveId} {
+        allow get: if isVerified() && isValidId(userId) && isValidId(saveId) && isOwner(userId);
+        allow list: if isVerified() && isValidId(userId) && isOwner(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(saveId) &&
+          isOwner(userId) &&
+          isValidSavedVaultEntry(incoming()) &&
+          incoming().id == saveId &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(saveId) && isOwner(userId);
+      }
+    }
+
+    // Live Street Statuses
+    match /streetStatuses/{statusId} {
+      allow get: if isSignedIn() && isValidId(statusId);
+      allow list: if isSignedIn() && resource.data.category in ['light', 'fuel', 'market', 'traffic'];
+      allow create: if isVerified() &&
+        isValidId(statusId) &&
+        isValidStreetStatus(incoming()) &&
+        incoming().id == statusId &&
+        incoming().reporterUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(statusId) &&
+        isValidStreetStatus(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().streetKey == existing().streetKey &&
+        incoming().category == existing().category &&
+        incoming().reporterUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'statusText', 'isPositive', 'reporterUid', 'reporterName', 'gpsVerified', 'updatedAt'
+        ]);
+    }
+
+    // Street & World Posts
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId);
+      allow list: if isSignedIn() && resource.data.scope in ['street', 'world'];
+      allow create: if isVerified() &&
+        isValidId(postId) &&
+        isValidPost(incoming()) &&
+        incoming().id == postId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().likesCount == 0 &&
+        incoming().reportsCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(postId) &&
+        isValidPost(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Toggle like (+1 or -1)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            (
+              incoming().likesCount == existing().likesCount + 1 ||
+              (existing().likesCount > 0 && incoming().likesCount == existing().likesCount - 1)
+            )
+          ) ||
+          // Action 2: Verified community report (+1 with atomic report document)
+          (
+            request.auth.uid != existing().authorUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['reportsCount', 'updatedAt']) &&
+            incoming().reportsCount == existing().reportsCount + 1 &&
+            existsAfter(/databases/$(database)/documents/posts/$(postId)/reports/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(postId) && existing().authorUid == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId);
+        allow list: if isSignedIn() && isValidId(postId) && resource.data.postId == postId;
+        allow create: if isVerified() &&
+          isValidId(postId) &&
+          isValidId(commentId) &&
+          isValidComment(incoming()) &&
+          incoming().id == commentId &&
+          incoming().postId == postId &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId));
+        allow delete: if isVerified() && isValidId(postId) && isValidId(commentId) && existing().authorUid == request.auth.uid;
+      }
+
+      match /likes/{userId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(userId) && isOwner(userId);
+        allow create: if isVerified() &&
+          isValidId(postId) &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidLike(incoming()) &&
+          incoming().uid == userId &&
+          incoming().postId == postId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId));
+        allow delete: if isVerified() && isValidId(postId) && isValidId(userId) && isOwner(userId);
+      }
+
+      match /reports/{userId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(userId) && isOwner(userId);
+        allow create: if isVerified() &&
+          isValidId(postId) &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidReport(incoming()) &&
+          incoming().uid == userId &&
+          incoming().postId == postId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId));
+      }
+    }
+
+    // Help Me Jobs
+    match /helpRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId);
+      allow list: if isSignedIn() && resource.data.status in ['open', 'accepted', 'completed'];
+      allow create: if isVerified() &&
+        isValidId(requestId) &&
+        isValidHelpRequest(incoming()) &&
+        incoming().id == requestId &&
+        incoming().posterUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(requestId) &&
+        isValidHelpRequest(incoming()) &&
+        existing().status != 'completed' &&
+        incoming().id == existing().id &&
+        incoming().posterUid == existing().posterUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Helper accepts open Help request
+          (
+            existing().status == 'open' &&
+            incoming().status == 'accepted' &&
+            incoming().helperUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'helperUid', 'helperName', 'updatedAt'])
+          ) ||
+          // Action 2: Poster or accepted helper marks job completed
+          (
+            existing().status == 'accepted' &&
+            incoming().status == 'completed' &&
+            (request.auth.uid == existing().posterUid || request.auth.uid == existing().helperUid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerified() &&
+        isValidId(requestId) &&
+        existing().posterUid == request.auth.uid &&
+        existing().status != 'completed';
+    }
+
+    // Direct 2-Person Chats + Master Gate Messages
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && request.auth.uid in existing().participants;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participants;
+
+      allow create: if isVerified() &&
+        isValidId(chatId) &&
+        isValidChatThread(incoming()) &&
+        incoming().id == chatId &&
+        request.auth.uid in incoming().participants &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(chatId) &&
+        isValidChatThread(incoming()) &&
+        request.auth.uid in existing().participants &&
+        incoming().id == existing().id &&
+        incoming().participants == existing().participants &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'helpPaid', 'helpDone', 'updatedAt']);
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() &&
+          isValidId(chatId) &&
+          isValidId(messageId) &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow list: if isSignedIn() &&
+          isValidId(chatId) &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if isVerified() &&
+          isValidId(chatId) &&
+          isValidId(messageId) &&
+          isValidChatMessage(incoming()) &&
+          incoming().id == messageId &&
+          incoming().chatId == chatId &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+      }
+    }
+
+    // Transparent Trust Score Ledger
+    match /trustEvents/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && (existing().targetUid == request.auth.uid || existing().actorUid == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.targetUid == request.auth.uid || resource.data.actorUid == request.auth.uid);
+      allow create: if isVerified() &&
+        isValidId(eventId) &&
+        isValidTrustEvent(incoming()) &&
+        incoming().id == eventId &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+    }
+  }
+}

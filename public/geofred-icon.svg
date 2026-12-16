@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="gf_bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0C8C4C"/>
+      <stop offset="100%" stop-color="#065A30"/>
+    </linearGradient>
+    <linearGradient id="gf_gold" x1="48" y1="18" x2="86" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE14D"/>
+      <stop offset="100%" stop-color="#FFC700"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#gf_bg)"/>
+  <rect x="7" y="7" width="114" height="114" rx="27" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2"/>
+  <!-- Street grid arcs -->
+  <path d="M18 92C38 80 90 80 110 92" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="3" stroke-linecap="round"/>
+  <path d="M26 105C48 96 80 96 102 105" stroke="#FFC700" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Location Pin enclosing Globe -->
+  <path d="M64 20C43.5 20 27 36.2 27 56.2C27 78.6 54.6 101.8 61.5 107.2C63 108.4 65 108.4 66.5 107.2C73.4 101.8 101 78.6 101 56.2C101 36.2 84.5 20 64 20Z" fill="#FFFFFF"/>
+  <!-- Inner Globe -->
+  <circle cx="64" cy="56" r="22" fill="#0A7A42"/>
+  <ellipse cx="64" cy="56" rx="10.5" ry="22" stroke="#FFFFFF" stroke-width="2.4" stroke-opacity="0.9"/>
+  <path d="M42.5 56H85.5" stroke="#FFFFFF" stroke-width="2.4" stroke-opacity="0.9"/>
+  <path d="M46 46.5C51.5 49 57.5 50.2 64 50.2C70.5 50.2 76.5 49 82 46.5" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.75" stroke-linecap="round"/>
+  <path d="M46 65.5C51.5 63 57.5 61.8 64 61.8C70.5 61.8 76.5 63 82 65.5" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.75" stroke-linecap="round"/>
+  <!-- Trust Gold Beacon Star -->
+  <circle cx="94" cy="30" r="13" fill="url(#gf_gold)" stroke="#065A30" stroke-width="3"/>
+  <path d="M94 23L96.2 27.6L101.2 28.3L97.5 31.8L98.4 36.8L94 34.4L89.6 36.8L90.5 31.8L86.8 28.3L91.8 27.6L94 23Z" fill="#111111"/>
+</svg>

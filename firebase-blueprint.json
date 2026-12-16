@@ -1,0 +1,309 @@
+{
+  "entities": {
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Public verified neighborhood profile visible for real-world trust and nearby matching (no email or phone PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "avatarUrl": { "type": "string", "maxLength": 2000 },
+        "bio": { "type": "string", "maxLength": 280 },
+        "skill": { "type": "string", "maxLength": 120 },
+        "street": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "city": { "type": "string", "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 100 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "gpsVerified": { "type": "boolean" },
+        "shareLocation": { "type": "boolean" },
+        "trustScore": { "type": "number" },
+        "peopleHelped": { "type": "number" },
+        "liveUpdates": { "type": "number" },
+        "moneyEarned": { "type": "number" },
+        "online": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "initials",
+        "street",
+        "gpsVerified",
+        "shareLocation",
+        "trustScore",
+        "peopleHelped",
+        "liveUpdates",
+        "moneyEarned",
+        "online",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Strictly owner-only PII and preferences (email, optional phone, app preferences).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 180 },
+        "phoneNumber": { "type": "string", "maxLength": 40 },
+        "language": { "type": "string", "enum": ["English", "Pidgin", "Yoruba", "French", "Portuguese", "Arabic", "Spanish", "Hindi"] },
+        "dataSaver": { "type": "boolean" },
+        "darkMode": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "language", "dataSaver", "darkMode", "notificationsEnabled", "updatedAt"]
+    },
+    "SavedVaultEntry": {
+      "title": "SavedVaultEntry",
+      "description": "Private Saved Place bookmark stored under user's private subcollection.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorTrust": { "type": "number" },
+        "street": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "type": { "type": "string", "enum": ["voice", "photo", "video", "text"] },
+        "content": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "postId", "author", "authorTrust", "street", "type", "content", "createdAt"]
+    },
+    "StreetStatusReport": {
+      "title": "StreetStatusReport",
+      "description": "Live condition report (light, fuel, market, traffic) for a specific street/area.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "streetKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "streetName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["light", "fuel", "market", "traffic"] },
+        "statusText": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "isPositive": { "type": "boolean" },
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "gpsVerified": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "streetKey", "streetName", "category", "statusText", "isPositive", "reporterUid", "reporterName", "gpsVerified", "updatedAt"]
+    },
+    "StreetPostDoc": {
+      "title": "StreetPostDoc",
+      "description": "Verified neighborhood or global street post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "avatarUrl": { "type": "string", "maxLength": 2000 },
+        "trustScore": { "type": "number" },
+        "street": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "scope": { "type": "string", "enum": ["street", "world"] },
+        "type": { "type": "string", "enum": ["voice", "photo", "video", "text"] },
+        "originalLanguage": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "gpsVerified": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "photoFilter": { "type": "string", "maxLength": 120 },
+        "voiceDuration": { "type": "string", "maxLength": 16 },
+        "videoDuration": { "type": "string", "maxLength": 16 },
+        "likesCount": { "type": "number" },
+        "reportsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "author",
+        "authorInitials",
+        "trustScore",
+        "street",
+        "scope",
+        "type",
+        "originalLanguage",
+        "content",
+        "gpsVerified",
+        "likesCount",
+        "reportsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PostCommentDoc": {
+      "title": "PostCommentDoc",
+      "description": "Comment under a street post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "trustScore": { "type": "number" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "voiceDuration": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "postId", "authorUid", "author", "trustScore", "text", "createdAt"]
+    },
+    "PostLikeDoc": {
+      "title": "PostLikeDoc",
+      "description": "Single-user like marker per post.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "postId", "createdAt"]
+    },
+    "PostReportDoc": {
+      "title": "PostReportDoc",
+      "description": "Single-user false/scam report marker per post.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "postId", "reason", "createdAt"]
+    },
+    "HelpRequestDoc": {
+      "title": "HelpRequestDoc",
+      "description": "Real-world help request with escrow-like status progression.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "posterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "poster": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "posterInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "avatarUrl": { "type": "string", "maxLength": 2000 },
+        "trustScore": { "type": "number" },
+        "location": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "amountNaira": { "type": "number" },
+        "status": { "type": "string", "enum": ["open", "accepted", "completed"] },
+        "helperUid": { "type": "string", "maxLength": 128 },
+        "helperName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "posterUid", "poster", "posterInitials", "trustScore", "location", "description", "amountNaira", "status", "createdAt", "updatedAt"]
+    },
+    "ChatThreadDoc": {
+      "title": "ChatThreadDoc",
+      "description": "Direct 2-person chat thread between real GEOFRED users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participants": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "lastMessage": { "type": "string", "maxLength": 500 },
+        "helpRequestId": { "type": "string", "maxLength": 128 },
+        "helpTitle": { "type": "string", "maxLength": 120 },
+        "helpAmountNaira": { "type": "number" },
+        "helpPaid": { "type": "boolean" },
+        "helpDone": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "participants", "lastMessage", "createdAt", "updatedAt"]
+    },
+    "ChatMessageDoc": {
+      "title": "ChatMessageDoc",
+      "description": "Message inside a direct 2-person chat thread.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "kind": { "type": "string", "enum": ["text", "location", "system", "voice", "doc"] },
+        "text": { "type": "string", "maxLength": 1500 },
+        "locationLabel": { "type": "string", "maxLength": 240 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "voiceDuration": { "type": "string", "maxLength": 16 },
+        "documentName": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "chatId", "senderUid", "senderName", "kind", "createdAt"]
+    },
+    "TrustEventDoc": {
+      "title": "TrustEventDoc",
+      "description": "Transparent immutable ledger entry explaining every Trust Score change.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "delta": { "type": "number" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "street": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "targetUid", "actorUid", "delta", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/usersPublic/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Public verified user profiles with real location and Trust Score (no email/phone)."
+    },
+    "/usersPrivate/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private user settings and PII accessible strictly to the owner."
+    },
+    "/usersPrivate/{userId}/savedVault/{saveId}": {
+      "schema": { "$ref": "#/entities/SavedVaultEntry" },
+      "description": "Private Saved Place bookmarks accessible strictly to the owner."
+    },
+    "/streetStatuses/{statusId}": {
+      "schema": { "$ref": "#/entities/StreetStatusReport" },
+      "description": "Live street condition reports (light, fuel, market price, traffic)."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/StreetPostDoc" },
+      "description": "Street and global posts authored by verified users."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostCommentDoc" },
+      "description": "Comments on a street post."
+    },
+    "/posts/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/PostLikeDoc" },
+      "description": "Single-user like document per post."
+    },
+    "/posts/{postId}/reports/{userId}": {
+      "schema": { "$ref": "#/entities/PostReportDoc" },
+      "description": "Single-user false/scam report document per post."
+    },
+    "/helpRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/HelpRequestDoc" },
+      "description": "Neighborhood Help Me jobs and completion states."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThreadDoc" },
+      "description": "Direct chats restricted to their two participants."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessageDoc" },
+      "description": "Messages inside a direct chat thread."
+    },
+    "/trustEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/TrustEventDoc" },
+      "description": "Verifiable Trust Score audit ledger entries."
+    }
+  }
+}

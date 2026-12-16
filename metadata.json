@@ -1,0 +1,6 @@
+{
+  "name": "GEOFRED",
+  "description": "Real-life help, live street updates, and global trust.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
